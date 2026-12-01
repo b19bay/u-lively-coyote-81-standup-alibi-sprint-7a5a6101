@@ -1,22 +1,29 @@
-// Standup Alibi Sprint.
-// Writes the one-sentence standup excuse to /output/entry.txt
-// (or $MAKEFUN_OUTPUT_DIR/entry.txt).
+// Standup alibi: one line, one excuse — the excuse is the standup itself.
+// The program prints nothing; it writes the line to entry.txt.
 import { mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 
-const LINE =
-  "I missed standup because I was on a call with the client, explaining that the feature they want already exists — it is called the standup I am missing.";
+const ALIBI =
+  "I missed standup on a 40-minute client call, explaining the feature they want already exists — it is called the standup I am missing.";
 
-// Gate validation (competition.yaml): /output/entry.txt must be UTF-8 text of
-// 1 to 180 characters, not only white space, and one single sentence.
-// Fail loudly rather than ship an entry the sealed scorer would refuse.
-if (LINE.length < 1 || LINE.length > 180 || LINE.trim().length === 0) {
-  throw new Error(`entry line fails the 1-180 character gate: ${LINE.length} chars`);
+function checkGate(text: string): void {
+  const chars = [...text].length;
+  if (chars < 1 || chars > 180) {
+    throw new Error(`alibi fails the 1-180 character gate: ${chars} chars`);
+  }
+  if (text.trim().length === 0) {
+    throw new Error("alibi must not be only whitespace");
+  }
+  if (text.split(".").length !== 2 || !text.endsWith(".")) {
+    throw new Error("alibi must be one single sentence ending in a full stop");
+  }
 }
-if (LINE !== LINE.trim() || LINE.split(".").length !== 2) {
-  throw new Error("entry line must be one single sentence with no trailing newline");
+
+function main(): void {
+  checkGate(ALIBI);
+  const dir = resolve(process.env.MAKEFUN_OUTPUT_DIR ?? "/output");
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, "entry.txt"), ALIBI, "utf8");
 }
 
-const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
-mkdirSync(outDir, { recursive: true });
-writeFileSync(join(outDir, "entry.txt"), LINE, "utf8");
+main();
